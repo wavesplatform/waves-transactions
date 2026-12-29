@@ -1,4 +1,4 @@
-import { publicKey, base58Decode } from '@waves/ts-lib-crypto'
+import { publicKey, base58Decode, base58Encode, base64Decode, base64Encode } from '@waves/ts-lib-crypto'
 import {ExchangeTransactionOrder} from '@waves/ts-types'
 
 import {
@@ -21,6 +21,15 @@ export function getSenderPublicKey(seedsAndIndexes: [string | TPrivateKey, numbe
 }
 
 export const base64Prefix = (str: string | null) => str == null || str.startsWith('base64:') ? str : 'base64:' + str
+
+export function decodeProof(proof: string): Uint8Array {
+  return proof.startsWith('base64:') ? base64Decode(proof.slice(7)) : base58Decode(proof)
+}
+
+export function encodeProof(proof: Uint8Array): string {
+  // Keep the Base58 representation for proofs within the original 64-byte limit.
+  return proof.length <= 64 ? base58Encode(proof) : 'base64:' + base64Encode(proof)
+}
 
 export function addProof(tx: WithProofs, proof: string, index?: number) {
   if (index == null) {

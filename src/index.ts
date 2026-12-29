@@ -32,7 +32,8 @@ export { wavesAuth } from './requests/wavesAuth'
 export { invokeScript } from './transactions/invoke-script'
 export { updateAssetInfo } from './transactions/update-asset-info'
 export { commitToGeneration } from './transactions/commit-to-generation'
-export { signTx, verify, serialize, verifyAuthData, verifyCustomData, verifyWavesAuthData } from './general'
+export { signTx, verify, serialize, mlDsaSignTx, mlDsaVerify, verifyAuthData, verifyCustomData, verifyWavesAuthData } from './general'
+export type { TMlDsaLevel } from './general'
 export { makeTx, makeTxBytes } from './make-tx'
 
 // Export interfaces

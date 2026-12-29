@@ -1,5 +1,5 @@
 import {binary} from '@waves/marshall'
-import {address, verifySignature} from '@waves/ts-lib-crypto'
+import {mlDsa44Verify, mlDsa65Verify, mlDsa87Verify, address, crypto, verifySignature} from '@waves/ts-lib-crypto'
 import {
     AliasTransaction,
     BurnTransaction,
@@ -36,7 +36,7 @@ import {data} from './transactions/data'
 import {massTransfer} from './transactions/mass-transfer'
 import {alias} from './transactions/alias'
 import {setScript} from './transactions/set-script'
-import {isOrder} from './generic'
+import {addProof, decodeProof, encodeProof, isOrder} from './generic'
 import {setAssetScript} from './transactions/set-asset-script'
 import {exchange} from './transactions/exchange'
 import {sponsorship} from './transactions/sponsorship'
@@ -48,6 +48,7 @@ import {commitToGeneration} from './transactions/commit-to-generation'
 import {IAuthParams, TTransaction, TTxParams, WithProofs, WithTxType} from './transactions'
 import {updateAssetInfo} from './transactions/update-asset-info'
 
+const {mlDsa44Sign, mlDsa65Sign, mlDsa87Sign} = crypto({output: 'Bytes'})
 
 export const txTypeMap: { [type: number]: { sign: (tx: Transaction<Long> | TTxParams & WithTxType, seed: TSeedTypes) => SignedTransaction<Transaction<Long>> } } = {
     [TRANSACTION_TYPE.ISSUE]: {sign: (x, seed) => issue(x as IssueTransaction<Long>, seed)},
@@ -125,6 +126,79 @@ export function verify(obj: TTransaction & WithProofs | SignedIExchangeTransacti
     const signature = obj.version == null ? (obj as any).signature : (obj as any).proofs[proofN]
 
     return verifySignature(publicKey, bytes, signature)
+}
+
+export type TMlDsaLevel = 44 | 65 | 87
+
+/**
+ * Signs the serialized transaction bytes with ML-DSA and adds a Base64 proof.
+ * Appends by default. Pass proofN to write to a specific empty slot.
+ */
+export function mlDsaSignTx<T extends TTransaction>(
+    tx: T,
+    secretKey: Uint8Array,
+    level: TMlDsaLevel,
+    proofN?: number,
+): T & WithProofs {
+    const signedTx = {...tx, proofs: [...((tx as Partial<WithProofs>).proofs ?? [])]}
+    const index = proofN ?? signedTx.proofs.length
+    if (!Number.isInteger(index) || index < 0 || index >= 8) {
+        throw new RangeError('Proof index must be an integer from 0 to 7.')
+    }
+
+    const bytes = serialize(tx)
+    let signature: Uint8Array
+    switch (level) {
+        case 44:
+            signature = mlDsa44Sign(secretKey, bytes)
+            break
+        case 65:
+            signature = mlDsa65Sign(secretKey, bytes)
+            break
+        case 87:
+            signature = mlDsa87Sign(secretKey, bytes)
+            break
+        default:
+            throw new Error(`Unsupported ML-DSA level: ${level}`)
+    }
+
+    addProof(signedTx, encodeProof(signature), proofN)
+    return signedTx
+}
+
+/**
+ * Verifies an ML-DSA transaction or exchange order proof.
+ */
+export function mlDsaVerify(
+    obj: TTransaction & WithProofs | SignedIExchangeTransactionOrder<ExchangeTransactionOrder>,
+    publicKey: Uint8Array | number[] | string,
+    level: TMlDsaLevel,
+    proofN = 0,
+): boolean {
+    if (!Number.isInteger(proofN) || proofN < 0) return false
+    const signature = obj.version == null
+        ? (obj as any).signature
+        : (obj as any).proofs?.[proofN]
+    if (!signature) return false
+
+    let signatureBytes: Uint8Array
+    try {
+        signatureBytes = decodeProof(signature)
+    } catch {
+        return false
+    }
+
+    const bytes = serialize(obj)
+    switch (level) {
+        case 44:
+            return mlDsa44Verify(bytes, signatureBytes, publicKey)
+        case 65:
+            return mlDsa65Verify(bytes, signatureBytes, publicKey)
+        case 87:
+            return mlDsa87Verify(bytes, signatureBytes, publicKey)
+        default:
+            return false
+    }
 }
 
 export function verifyCustomData(data: TSignedData): boolean {

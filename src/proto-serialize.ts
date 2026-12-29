@@ -36,7 +36,7 @@ import {
     TransferTransaction,
     UpdateAssetInfoTransaction,
 } from '@waves/ts-types'
-import {base64Prefix, chainIdFromRecipient} from './generic'
+import {base64Prefix, chainIdFromRecipient, decodeProof, encodeProof} from './generic'
 import Long from 'long'
 import {lease} from './transactions/lease'
 import {TTransaction, TTx, WithChainId} from './transactions'
@@ -72,11 +72,12 @@ export function signedTxToProtoBytes(obj: TTx): Uint8Array {
 
 export function protoBytesToSignedTx(bytes: Uint8Array): TTx {
     const txData = wavesProto.waves.SignedTransaction.decode(bytes)
-    const tx: TTransaction = protoTxDataToTx(txData.transaction as never as wavesProto.waves.Transaction)
+    if (!txData.wavesTransaction) throw new Error('Expected a signed Waves transaction')
+    const tx = protoTxDataToTx(txData.wavesTransaction as wavesProto.waves.Transaction)
 
     return {
         ...tx,
-        proofs: (txData.proofs || []).map(uint8Array2proof),
+        proofs: (txData.proofs || []).map(encodeProof),
     }
 }
 
@@ -451,7 +452,7 @@ export const signedTxToProto = (t: TTx): wavesProto.waves.ISignedTransaction => 
             ...common,
             [common.data]: txData,
         },
-        proofs: (t.proofs || []).map(proof2Uint8Array),
+        proofs: (t.proofs || []).map(decodeProof),
     }
 }
 
@@ -589,12 +590,4 @@ const typeByName = {
     'invokeScript': 16 as 16,
     'updateAssetInfo': 17 as 17,
     'commitToGeneration': 19 as 19,
-}
-
-const proof2Uint8Array = (proof: string): Uint8Array => {
-    return base58Decode(proof)
-}
-
-const uint8Array2proof = (proofBytes: Uint8Array): string => {
-    return base58Encode(proofBytes)
 }

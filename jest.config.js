@@ -5,8 +5,10 @@ module.exports = {
     ],
     testRegex: '(/__tests__/.*|(\\.|/)(test))\\.tsx?$',
     transform: {
-        '^.+\\.tsx?$': ['ts-jest', {diagnostics: false}]
+        '^.+\\.tsx?$': ['ts-jest', {diagnostics: false}],
+        '^.+\\.js$': ['ts-jest', {diagnostics: false}]
     },
+    transformIgnorePatterns: ['/node_modules/(?!@noble)'],
     testMatch: null,
     testEnvironment: 'node',
 }
