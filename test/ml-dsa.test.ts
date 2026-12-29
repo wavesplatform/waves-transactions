@@ -34,6 +34,14 @@ describe.each(algorithms)('$name transaction signatures', ({ name, level, algori
         })
     })
 
+    it('rejects exchange orders passed by JavaScript callers', () => {
+        const order = exampleTxs[7].order2
+        // @ts-expect-error ML-DSA signing only accepts transactions.
+        expect(() => mlDsaSignTx(order, secretKey, level)).toThrow(TypeError)
+        // @ts-expect-error ML-DSA verification only accepts transactions.
+        expect(mlDsaVerify(order, publicKey, level)).toBe(false)
+    })
+
     it('does not overwrite an existing proof at index 0', () => {
         expect(() => mlDsaSignTx(transactions[0], secretKey, level, 0)).toThrow('Proof at index 0 already exists.')
     })

@@ -15,7 +15,6 @@ import { exchangeValidator as exchange } from './exchange'
 import { updateAssetInfoValidator as updateAssetInfo } from './update-asset-info'
 import { commitToGeneractionValidator as commitToGeneraction } from './commit-to-generaction'
 // import { invokeExpressionValidator as invokeExpression } from './invoke-expression'
-
 import { orderValidator as order } from './order'
 import { cancelOrderValidator as cancelOrder } from './cancel-order'
 import { customDataValidator as customData } from './custom-data'

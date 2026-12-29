@@ -1,6 +1,6 @@
 {
   "name": "@waves/waves-transactions",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Build and sign(multi-sign) transactions for Waves blockchain.",
   "keywords": [
     "waves",
@@ -63,7 +63,10 @@
     "glob": "^14.0.6",
     "test-exclude": "^8.0.0",
     "flatted": "^3.4.2",
-    "minimatch": "^11.0.8"
+    "minimatch": "^11.0.8",
+    "typedoc": {
+      "minimatch": "^10.2.5"
+    }
   },
   "dependencies": {
     "@waves/marshall": "^1.15.0",

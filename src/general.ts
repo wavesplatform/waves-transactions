@@ -140,14 +140,17 @@ export function mlDsaSignTx<T extends TTransaction>(
     level: TMlDsaLevel,
     proofN?: number,
 ): T & WithProofs {
+    if (isOrder(tx)) throw new TypeError('ML-DSA signing is only supported for transactions.')
     const signedTx = {...tx, proofs: [...((tx as Partial<WithProofs>).proofs ?? [])]}
     const index = proofN ?? signedTx.proofs.length
+
     if (!Number.isInteger(index) || index < 0 || index >= 8) {
         throw new RangeError('Proof index must be an integer from 0 to 7.')
     }
 
     const bytes = serialize(tx)
     let signature: Uint8Array
+
     switch (level) {
         case 44:
             signature = mlDsa44Sign(secretKey, bytes)
@@ -163,25 +166,26 @@ export function mlDsaSignTx<T extends TTransaction>(
     }
 
     addProof(signedTx, encodeProof(signature), proofN)
+
     return signedTx
 }
 
 /**
- * Verifies an ML-DSA transaction or exchange order proof.
+ * Verifies an ML-DSA transaction proof. Exchange orders are unsupported.
  */
 export function mlDsaVerify(
-    obj: TTransaction & WithProofs | SignedIExchangeTransactionOrder<ExchangeTransactionOrder>,
+    obj: TTransaction & WithProofs,
     publicKey: Uint8Array | number[] | string,
     level: TMlDsaLevel,
     proofN = 0,
 ): boolean {
-    if (!Number.isInteger(proofN) || proofN < 0) return false
-    const signature = obj.version == null
-        ? (obj as any).signature
-        : (obj as any).proofs?.[proofN]
+    if (isOrder(obj) || !Number.isInteger(proofN) || proofN < 0) return false
+    const signature = obj.proofs?.[proofN]
+
     if (!signature) return false
 
     let signatureBytes: Uint8Array
+
     try {
         signatureBytes = decodeProof(signature)
     } catch {
@@ -189,6 +193,7 @@ export function mlDsaVerify(
     }
 
     const bytes = serialize(obj)
+
     switch (level) {
         case 44:
             return mlDsa44Verify(bytes, signatureBytes, publicKey)

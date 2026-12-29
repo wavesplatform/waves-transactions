@@ -4,7 +4,6 @@ import {
   isEq,
   orEq,
   isNumber,
-  isNumberLike,
   isArray,
   getError,
   validateByShema,
@@ -29,6 +28,6 @@ const dataScheme = {
   proofs: ifElse(isArray, defaultValue(true), orEq([ undefined ])),
 }
 
-export const dataFieldValidator = (item: unknown ) => isValidData(item) || isValidDeleteRequest(item)
+export const dataFieldValidator = (item: unknown): boolean => isValidData(item) || isValidDeleteRequest(item)
 
 export const dataValidator = validateByShema(dataScheme, getError)

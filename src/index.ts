@@ -6,7 +6,6 @@
 import * as crypto from '@waves/ts-lib-crypto'
 import * as marshall from '@waves/marshall'
 
-import { serializeCustomData } from './requests/custom-data'
 import * as seedUtils from './seedUtils'
 import * as validators from './validators'
 import * as protoSerialize from './proto-serialize'
