@@ -1,4 +1,4 @@
-import { publicKey, base58Decode } from '@waves/ts-lib-crypto'
+import { publicKey, base58Decode, base58Encode, base64Decode, base64Encode } from '@waves/ts-lib-crypto'
 import {ExchangeTransactionOrder} from '@waves/ts-types'
 
 import {
@@ -12,7 +12,7 @@ export const mapObj = <T, U, K extends string>(obj: Record<K, T>, f: (v: T) => U
   Object.entries<T>(obj).map(([k, v]) => [k, f(v)] as [string, U])
     .reduce((acc, [k, v]) => ({ ...acc as any, [k]: v }), {} as Record<K, U>)
 
-export function getSenderPublicKey(seedsAndIndexes: [string | TPrivateKey, number?][], params: Partial<WithSender>) {
+export function getSenderPublicKey(seedsAndIndexes: [string | TPrivateKey, number?][], params: Partial<WithSender>): string {
   if (seedsAndIndexes.length === 0 && params.senderPublicKey == null)
     throw new Error('Please provide either seed or senderPublicKey')
   else {
@@ -20,9 +20,18 @@ export function getSenderPublicKey(seedsAndIndexes: [string | TPrivateKey, numbe
   }
 }
 
-export const base64Prefix = (str: string | null) => str == null || str.startsWith('base64:') ? str : 'base64:' + str
+export const base64Prefix = (str: string | null): string | null => str == null || str.startsWith('base64:') ? str : 'base64:' + str
 
-export function addProof(tx: WithProofs, proof: string, index?: number) {
+export function decodeProof(proof: string): Uint8Array {
+  return proof.startsWith('base64:') ? base64Decode(proof.slice(7)) : base58Decode(proof)
+}
+
+export function encodeProof(proof: Uint8Array): string {
+  // Keep the Base58 representation for proofs within the original 64-byte limit.
+  return proof.length <= 64 ? base58Encode(proof) : 'base64:' + base64Encode(proof)
+}
+
+export function addProof(tx: WithProofs, proof: string, index?: number): WithProofs {
   if (index == null) {
     tx.proofs = [...tx.proofs, proof]
 
@@ -68,20 +77,20 @@ export function networkByte(p: number | string | undefined, def: number): number
   }
 }
 
-export function fee(params: IBasicParams, def: number) {
+export function fee(params: IBasicParams, def: number): string | number {
   if (params.fee != null) return params.fee
   if (!params.additionalFee) return def
 
   return def + params.additionalFee
 }
 
-export function normalizeAssetId(assetId: string | null) {
+export function normalizeAssetId(assetId: string | null): string | null {
   assetId = assetId || null
 
   return assetId === 'WAVES' ? null : assetId
 }
 
-export function chainIdFromRecipient(recipient: string){
+export function chainIdFromRecipient(recipient: string): number{
   if (recipient.startsWith('alias')){
     return recipient.charCodeAt(6)
   }else {

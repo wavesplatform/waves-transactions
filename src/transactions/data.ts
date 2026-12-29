@@ -38,7 +38,7 @@ const mapType = <T>(value: T, type: string | undefined | null): [DataFiledType, 
     return type ? typeMap[type] : typeMap[typeof value] || typeMap['_']
 }
 
-const convertValue = (type: 'integer' | 'string' | 'binary' | 'boolean', value: Uint8Array | string | number | boolean, opt: string) => {
+const convertValue = (type: 'integer' | 'string' | 'binary' | 'boolean', value: Uint8Array | string | number | boolean) => {
     return type === 'binary' && (value instanceof Uint8Array || Array.isArray(value))
         ? 'base64:' + base64Encode(Uint8Array.from(value as unknown as number[]))
         : value
@@ -65,7 +65,7 @@ export function data(paramsOrTx: any, seed?: TSeedTypes): DataTransaction & With
             if(validate.dataFieldValidator(x)) {
             return {
                 ...x,
-                value: convertValue(x.type, x.value, 'defined'),
+                value: convertValue(x.type, x.value),
             }} else throw new Error(`type "${x.type}" does not match value "${x.value}"(${typeof x.value})`)
         } else {
             const type = mapType(x.value, x.type)[0]
@@ -73,7 +73,7 @@ export function data(paramsOrTx: any, seed?: TSeedTypes): DataTransaction & With
             return {
                 type,
                 key: x.key,
-                value: convertValue(type, x.value, 'not defined'),
+                value: convertValue(type, x.value),
             }
         }
     })

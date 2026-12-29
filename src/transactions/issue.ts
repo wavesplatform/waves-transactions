@@ -49,6 +49,6 @@ export function issue(paramsOrTx: any, seed?: TSeedTypes): IssueTransaction & Wi
   return tx
 }
 
-const checkForNFT = (paramsOrTx: any) => {
+const checkForNFT = (paramsOrTx: any): boolean => {
   return paramsOrTx.quantity === 1 && paramsOrTx.reissuable == false && paramsOrTx.decimals == 0
 }

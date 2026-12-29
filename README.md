@@ -11,6 +11,7 @@ It also allows you to multi-sign existing transactions or create them without si
 - [Transactions](#Transactions) 
   - [Creation](#Creation)
   - [Signing](#Signing)
+  - [ML-DSA signing](#ML-DSA-signing)
   - [Params](#Params)
 - [Orders](#Orders)
 - [Broadcast](#Broadcast)
@@ -54,6 +55,41 @@ const signedTranferViaPrivateKey = transfer({
     amount: 100000}, {privateKey: 'GucCLYU7aqzcVUwVXX4nosceDisky9UpbmpFK39tVYom'}
 )
 ```
+
+#### ML-DSA signing
+`signTx` and the transaction creation functions use Waves' Curve25519 signature scheme. For ML-DSA, create the transaction with the sender account's Waves public key and call `mlDsaSignTx(tx, secretKey, level)`. It appends a `base64:`-prefixed proof for broadcast. Pass a fourth argument to write to a specific empty slot. The network must have Ride V10 activated, and the sender account's Ride script must verify the ML-DSA proof at the chosen index. Set the fee before signing to cover the transaction, its proofs, and any applicable script fees.
+
+Install Noble directly in your application if you generate ML-DSA keys there.
+```sh
+npm install @noble/post-quantum
+```
+
+Example with ML-DSA-44:
+```typescript
+import { randomBytes } from 'node:crypto'
+import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
+import { mlDsaSignTx, mlDsaVerify, transfer } from '@waves/waves-transactions'
+
+// Store this key pair securely. Register mlDsaPublicKey with the account's Ride script.
+const { publicKey: mlDsaPublicKey, secretKey } = ml_dsa44.keygen(randomBytes(32))
+
+const tx = transfer({
+  recipient: '3N4mLCaHq2twRKnbUjdvAHyXjoccQE9KDRE',
+  amount: 100000,
+  additionalFee: 200000, // Proof size surcharge for a single ML-DSA-44 proof.
+  // The sender account's Waves public key, not the ML-DSA public key.
+  senderPublicKey: 'YOUR_ACCOUNT_WAVES_PUBLIC_KEY',
+})
+
+const signedTx = mlDsaSignTx(tx, secretKey, 44)
+
+// Check the transaction proof locally with the matching ML-DSA level.
+if (!mlDsaVerify(signedTx, mlDsaPublicKey, 44)) {
+  throw new Error('Invalid ML-DSA signature')
+}
+```
+
+For ML-DSA-65 or ML-DSA-87, use the corresponding Noble key generator, pass `65` or `87` to both functions, and account for the larger proof when setting the fee. `mlDsaVerify` reads proof index 0 by default. When adding a proof to an already signed transaction, pass the new proof's index to `mlDsaVerify`.
 
 ### Params
 Type LONG represents string or number. Strings are allowed since max js int is 2**53

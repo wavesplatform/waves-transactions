@@ -6,7 +6,6 @@
 import * as crypto from '@waves/ts-lib-crypto'
 import * as marshall from '@waves/marshall'
 
-import { serializeCustomData } from './requests/custom-data'
 import * as seedUtils from './seedUtils'
 import * as validators from './validators'
 import * as protoSerialize from './proto-serialize'
@@ -32,7 +31,8 @@ export { wavesAuth } from './requests/wavesAuth'
 export { invokeScript } from './transactions/invoke-script'
 export { updateAssetInfo } from './transactions/update-asset-info'
 export { commitToGeneration } from './transactions/commit-to-generation'
-export { signTx, verify, serialize, verifyAuthData, verifyCustomData, verifyWavesAuthData } from './general'
+export { signTx, verify, serialize, mlDsaSignTx, mlDsaVerify, verifyAuthData, verifyCustomData, verifyWavesAuthData } from './general'
+export type { TMlDsaLevel } from './general'
 export { makeTx, makeTxBytes } from './make-tx'
 
 // Export interfaces

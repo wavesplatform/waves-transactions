@@ -61,21 +61,21 @@ export const orEq = (referencesList: Array<unknown>) => (value: unknown) => refe
 
 export const isRequired = (required: boolean) => (value: unknown) => !required || value != null
 
-export const isString = (value: unknown) => typeof value === 'string' || value instanceof String
+export const isString = (value: unknown): value is string | String => typeof value === 'string' || value instanceof String
 
-export const isNumber = (value: unknown) => (typeof value === 'number' || value instanceof Number) && !isNaN(Number(value))
+export const isNumber = (value: unknown): boolean => (typeof value === 'number' || value instanceof Number) && !isNaN(Number(value))
 
-export const isNumberLike = (value: unknown) => value != null && !isNaN(Number(value)) && !!(value || value === 0)
+export const isNumberLike = (value: unknown): boolean => value != null && !isNaN(Number(value)) && !!(value || value === 0)
 
-export const isNaturalNumberLike = (value: unknown) => value != null && !isNaN(Number(value)) && Number(value) > 0
+export const isNaturalNumberLike = (value: unknown): boolean => value != null && !isNaN(Number(value)) && Number(value) > 0
 
-export const isNaturalNumberOrZeroLike = (value: unknown) => value != null && !isNaN(Number(value)) && Number(value) >= 0
+export const isNaturalNumberOrZeroLike = (value: unknown): boolean => value != null && !isNaN(Number(value)) && Number(value) >= 0
 
-export const isNaturalNumberOrNullLike = (value: unknown) => (!isNaN(Number(value)) && Number(value) > 0) || value === null
+export const isNaturalNumberOrNullLike = (value: unknown): boolean => (!isNaN(Number(value)) && Number(value) > 0) || value === null
 
-export const isBoolean = (value: unknown) => value != null && (typeof value === 'boolean' || value instanceof Boolean)
+export const isBoolean = (value: unknown): value is boolean | Boolean => value != null && (typeof value === 'boolean' || value instanceof Boolean)
 
-export const isByteArray = (value: unknown) => {
+export const isByteArray = (value: unknown): boolean => {
     if (!value) {
         return false
     }
@@ -90,33 +90,33 @@ export const isArray = (value: unknown) => Array.isArray(value)
 export const bytesLength = (length: number) => (value: unknown) => {
     try {
         return Uint8Array.from(value as ArrayLike<number>).length === length
-    } catch (e) {
+    } catch {
         return false
     }
 }
 
-export const isBase58 = (value: unknown) => {
+export const isBase58 = (value: unknown): boolean => {
     try {
         base58Decode(value as string)
-    } catch (e) {
+    } catch {
         return false
     }
 
     return true
 }
 
-export const isBase64 = (value: unknown) => {
+export const isBase64 = (value: unknown): boolean => {
     try {
         value = (value as string).replace(/^base64:/, '')
         base64Decode(value as string)
-    } catch (e) {
+    } catch {
         return false
     }
 
     return true
 }
 
-export const isValidAddress = (address: unknown, network?: number) => {
+export const isValidAddress = (address: unknown, network?: number): boolean => {
     if (typeof address !== 'string' || !isBase58(address)) {
         return false
     }
@@ -194,7 +194,7 @@ export const isPublicKeyForEthSuppTx = ifElse(
         (value: Uint8Array) => {
             try {
                 return Uint8Array.from(value).length === 32 || Uint8Array.from(value).length === 64
-            } catch (e) {
+            } catch {
                 return false
             }
         }
@@ -244,7 +244,7 @@ const validateType = {
     list: isArray,
 }
 
-export const isValidDataPair = (data: { type: keyof typeof validateType, value: unknown }) =>
+export const isValidDataPair = (data: { type: keyof typeof validateType, value: unknown }): boolean =>
     !!(validateType[data.type] && validateType[data.type](data.value))
 
 export const isValidData = validatePipe(
@@ -283,7 +283,7 @@ export const isValidAssetDescription = validatePipe(
     )
 )
 
-export const exception = (msg: string) => {
+export const exception = (msg: string): never => {
     throw new Error(msg)
 }
 
@@ -303,6 +303,6 @@ export const validateByShema = (shema: Record<string, Function>, errorTpl: (key:
     return true
 }
 
-export const getError = (key: string, value: any) => {
+export const getError = (key: string, value: any): string => {
     return `tx "${key}", has wrong data: ${JSON.stringify(value)}. Check tx data.`
 }

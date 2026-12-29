@@ -36,9 +36,9 @@ import {
     TransferTransaction,
     UpdateAssetInfoTransaction,
 } from '@waves/ts-types'
-import {base64Prefix, chainIdFromRecipient} from './generic'
 import Long from 'long'
-import {lease} from './transactions/lease'
+
+import {base64Prefix, chainIdFromRecipient, decodeProof, encodeProof} from './generic'
 import {TTransaction, TTx, WithChainId} from './transactions'
 
 const invokeScriptCallSchema = {
@@ -50,13 +50,13 @@ const recipientFromProto = (recipient: wavesProto.waves.IRecipient, chainId: num
         return `alias:${String.fromCharCode(chainId)}:${recipient.alias}`
     }
 
-    const rawAddress = concat([1], [chainId], recipient!.publicKeyHash!)
+    const rawAddress = concat([1], [chainId], recipient.publicKeyHash!)
     const checkSum = keccak(blake2b(rawAddress)).slice(0, 4)
 
     return base58Encode(concat(rawAddress, checkSum))
 }
 
-function convertNumber(n: Long) {
+function convertNumber(n: Long): string | number {
     const maxJsNumber = 2 ** 53 - 1
 
     return n.toNumber() > maxJsNumber ? n.toString() : n.toNumber()
@@ -72,16 +72,19 @@ export function signedTxToProtoBytes(obj: TTx): Uint8Array {
 
 export function protoBytesToSignedTx(bytes: Uint8Array): TTx {
     const txData = wavesProto.waves.SignedTransaction.decode(bytes)
-    const tx: TTransaction = protoTxDataToTx(txData.transaction as never as wavesProto.waves.Transaction)
+
+    if (!txData.wavesTransaction) throw new Error('Expected a signed Waves transaction')
+    const tx = protoTxDataToTx(txData.wavesTransaction as wavesProto.waves.Transaction)
 
     return {
         ...tx,
-        proofs: (txData.proofs || []).map(uint8Array2proof),
+        proofs: (txData.proofs || []).map(encodeProof),
     }
 }
 
 export function protoBytesToTx(bytes: Uint8Array): TTransaction {
     const t = wavesProto.waves.Transaction.decode(bytes)
+
     return protoTxDataToTx(t)
 }
 
@@ -191,6 +194,7 @@ export function protoTxDataToTx(t: wavesProto.waves.Transaction): TTransaction {
                     value: convertNumber(de.intValue!),
                 }
                 if (Object.hasOwn(de, 'stringValue')) return {key: de.key, type: 'string', value: de.stringValue}
+
                 return {key: de.key, value: null}
             })
             break
@@ -208,7 +212,7 @@ export function protoTxDataToTx(t: wavesProto.waves.Transaction): TTransaction {
         case 'invokeScript':
             res.dApp = recipientFromProto(t.invokeScript!.dApp!, t.chainId)
             if (t.invokeScript!.functionCall! != null) {
-                res.call = binary.parserFromSchema(invokeScriptCallSchema)(t.invokeScript!.functionCall!).value //todo: export function call from marshall and use it directly
+                res.call = binary.parserFromSchema(invokeScriptCallSchema)(t.invokeScript!.functionCall).value //todo: export function call from marshall and use it directly
             }
             res.payment = t.invokeScript!.payments!.map(p => ({
                 amount: convertNumber(p.amount!),
@@ -240,6 +244,7 @@ export function protoTxDataToTx(t: wavesProto.waves.Transaction): TTransaction {
         res.sender = address({publicKey: t.senderPublicKey}, t.chainId)
     } else {
         let recipient = res.recipient || res.dApp || (res.transfers && res.transfers[0] && res.transfers[0].recipient)
+
         if (recipient) {
             res.sender = address({publicKey: t.senderPublicKey}, chainIdFromRecipient(recipient))
         }
@@ -252,21 +257,25 @@ export function orderToProtoBytes(obj: ExchangeTransactionOrder): Uint8Array {
     return wavesProto.waves.Order.encode(orderToProto(obj as any)).finish()
 }
 
-export function protoBytesToOrder(bytes: Uint8Array) {
+export function protoBytesToOrder(bytes: Uint8Array): SignedIExchangeTransactionOrder<ExchangeTransactionOrder> & WithChainId {
     const o = wavesProto.waves.Order.decode(bytes)
+
     return orderFromProto(o)
 }
 
 const getCommonFields = ({senderPublicKey, fee, timestamp, type, version, ...rest}: TTransaction) => {
     const typename = nameByType[type]
     let chainId = (rest as any).chainId
+
     if (chainId == null) {
         const r: any = rest
         let recipient = r.recipient || r.dApp || (r.transfers && r.transfers[0] && r.transfers[0].recipient)
+
         if (recipient) {
             chainId = chainIdFromRecipient(recipient)
         }
     }
+
     return {
         version,
         type,
@@ -451,13 +460,14 @@ export const signedTxToProto = (t: TTx): wavesProto.waves.ISignedTransaction => 
             ...common,
             [common.data]: txData,
         },
-        proofs: (t.proofs || []).map(proof2Uint8Array),
+        proofs: (t.proofs || []).map(decodeProof),
     }
 }
 
 const orderToProto = (o: any): wavesProto.waves.IOrder => {
     let priceMode
     let attachment
+
     if (o.version === 4 && 'priceMode' in o) {
         if (o.priceMode === 0 || o.priceMode === 'default') {
             priceMode = undefined
@@ -472,7 +482,8 @@ const orderToProto = (o: any): wavesProto.waves.IOrder => {
        attachment = base64Decode(o.attachment.startsWith('base64:') ? o.attachment.slice(7) : o.attachment)
     } else attachment = undefined
 
-    const isNullOrWaves = (asset: string | null) => asset == null || asset.toLowerCase() == 'waves'
+    const isNullOrWaves = (asset: string | null): boolean => asset == null || asset.toLowerCase() == 'waves'
+
     return ({
         chainId: o.chainId,
         senderPublicKey: o.senderPublicKey ? base58Decode(o.senderPublicKey) : null,
@@ -497,6 +508,7 @@ const orderToProto = (o: any): wavesProto.waves.IOrder => {
 
 const orderFromProto = (po: wavesProto.waves.IOrder): SignedIExchangeTransactionOrder<ExchangeTransactionOrder> & WithChainId => {
     let priceMode
+
     if (po.version === 4 && po.priceMode) {
         po.priceMode === 1
             ? priceMode = 'fixedDecimals'
@@ -508,8 +520,8 @@ const orderFromProto = (po: wavesProto.waves.IOrder): SignedIExchangeTransaction
         senderPublicKey: base58Encode(po.senderPublicKey!),
         matcherPublicKey: base58Encode(po.matcherPublicKey!),
         assetPair: {
-            amountAsset: po!.assetPair!.amountAssetId == null ? null : base58Encode(po!.assetPair!.amountAssetId),
-            priceAsset: po!.assetPair!.priceAssetId == null ? null : base58Encode(po!.assetPair!.priceAssetId),
+            amountAsset: po.assetPair!.amountAssetId == null ? null : base58Encode(po.assetPair!.amountAssetId),
+            priceAsset: po.assetPair!.priceAssetId == null ? null : base58Encode(po.assetPair!.priceAssetId),
         },
         // @ts-ignore
         chainId: po.chainId,
@@ -539,6 +551,7 @@ const massTransferItemToProto = (mti: MassTransferItem): wavesProto.waves.MassTr
     recipient: recipientToProto(mti.recipient),
     amount: mti.amount == 0 ? null : Long.fromValue(mti.amount),
 })
+
 export const dataEntryToProto = (de: DataTransactionEntry): wavesProto.waves.IDataEntry => ({
     key: de.key,
     intValue: de.type === 'integer' ? Long.fromValue(de.value) : undefined,
@@ -589,12 +602,4 @@ const typeByName = {
     'invokeScript': 16 as 16,
     'updateAssetInfo': 17 as 17,
     'commitToGeneration': 19 as 19,
-}
-
-const proof2Uint8Array = (proof: string): Uint8Array => {
-    return base58Decode(proof)
-}
-
-const uint8Array2proof = (proofBytes: Uint8Array): string => {
-    return base58Encode(proofBytes)
 }

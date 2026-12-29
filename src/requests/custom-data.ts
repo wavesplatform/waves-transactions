@@ -4,7 +4,7 @@
 import { signBytes, blake2b, base58Encode, publicKey, concat, TSeed } from '@waves/ts-lib-crypto'
 import { schemas, serializePrimitives } from '@waves/marshall'
 import { binary } from '@waves/marshall'
-import {DataFiledType, DataTransactionEntry} from '@waves/ts-types'
+import {DataTransactionEntry} from '@waves/ts-types'
 import {DataTransactionDeleteRequest} from '@waves/ts-types/src/parts'
 
 import { validate } from '../validators'
@@ -70,6 +70,6 @@ export function serializeCustomData(d: TCustomData){
     return concat([255, 255, 255, 2], ser(d.data))
   } else {
     //@ts-ignore
-    throw new Error(`Invalid CustomData version: ${d!.version}`)
+    throw new Error(`Invalid CustomData version: ${d.version}`)
   }
 }

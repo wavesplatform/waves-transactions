@@ -39,7 +39,7 @@ export class Seed {
     Object.freeze(this.keyPair)
   }
 
-  public encrypt(password: string, encryptionRounds?: number) {
+  public encrypt(password: string, encryptionRounds?: number): string {
     return Seed.encryptSeedPhrase(this.phrase, password, encryptionRounds)
   }
 
@@ -105,7 +105,7 @@ export class Seed {
 }
 
 
-export function generateNewSeed(length = 15) {
+export function generateNewSeed(length = 15): string {
   return randomSeed(length)
 }
 
