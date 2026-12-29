@@ -342,6 +342,8 @@ export type IUpdateAssetInfoParams<LONG = string | number> = {
  */
 export type ICommitToGenerationParams<LONG = string | number> = {
     generationPeriodStart: number
+    /** Include the sender public key in the BLS commitment. Set to false before feature 27 activates. Defaults to true. */
+    senderBound?: boolean
     endorserPublicKey?: string
     commitmentSignature?: string
 } & IBasicParams<LONG>

@@ -53,14 +53,18 @@ export function commitToGeneration(paramsOrTx: any, seed?: TSeedTypes): CommitTo
         throw new Error('Please provide either seed or endorserPublicKey for CommitToGeneractionTransaction')
     }
 
-    const commitmentSignature = paramsOrTx.commitmentSignature == null
-        ? blsSecret == null
-            ? undefined
-            : base58Encode(wavesCrypto.blsSign(
-                blsSecret,
-                concat(base58Decode(endorserPublicKey), int32ToBigEndianBytes(paramsOrTx.generationPeriodStart)),
-            ))
-        : paramsOrTx.commitmentSignature
+    let commitmentSignature = paramsOrTx.commitmentSignature
+
+    if (commitmentSignature == null && blsSecret != null) {
+        // Feature 27 appends the transaction sender's public key to the BLS message.
+        const message = concat(
+            base58Decode(endorserPublicKey),
+            int32ToBigEndianBytes(paramsOrTx.generationPeriodStart),
+            paramsOrTx.senderBound === false ? new Uint8Array(0) : base58Decode(senderPublicKey),
+        )
+
+        commitmentSignature = base58Encode(wavesCrypto.blsSign(blsSecret, message))
+    }
 
     if (commitmentSignature == null) {
         throw new Error('Please provide either seed or commitmentSignature for CommitToGeneractionTransaction')

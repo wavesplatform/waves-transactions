@@ -5,13 +5,19 @@ on:
   release:
     types: [ published ]
 
+permissions:
+  contents: read
+
 jobs:
+  checks:
+    uses: ./.github/workflows/test.yml
+
   publish:
-    uses: wavesplatform/publish-to-npm/.github/workflows/publish.yml@7d9462af686d83552d72097bf47a892e43d11f6e
+    needs: checks
+    uses: wavesplatform/publish-to-npm/.github/workflows/publish.yml@975cfdb3c39dfbb6b4bbb59998c4f4a434e18d30
     with:
       environment: NPMJS
       event_name: ${{ github.event_name }}
-      test: true
       version: ${{ github.event.release.tag_name }}
     permissions:
       id-token: write

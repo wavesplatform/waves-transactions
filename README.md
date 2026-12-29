@@ -406,18 +406,23 @@ export interface IUpdateAssetInfoParams<LONG = string | number> extends IBasicPa
 ```typescript
 export type ICommitToGenerationParams<LONG = string | number> = {
     generationPeriodStart: number
+    senderBound?: boolean
     endorserPublicKey?: string
     commitmentSignature?: string
 } & IBasicParams<LONG>
 ```
 
-Only `generationPeriodStart` is required. If `endorserPublicKey` and `commitmentSignature` are not provided, the library will derive BLS key pair from the provided Waves private key and create the commitmentSignature using this key pair.
+With a seed or private key, only `generationPeriodStart` is required. The library derives the BLS key pair and signs the commitment. A supplied `commitmentSignature` is preserved.
+
+Starting in 5.1.1, the BLS commitment includes the transaction sender's public key by default. This is required after feature 27 activates. On networks where feature 27 is still inactive, pass `senderBound: false` to use the previous format. Check `GET /activation/status` on your target node. The offline builder does not query the network.
 
 ```javascript
 const { commitToGeneration } = require('@waves/waves-transactions')
 const params = { generationPeriodStart: 40001 }
 const signedTx = commitToGeneration(params, 'Some seed phrase')
 ```
+
+Run `npm run test:finality` with Docker running to build the library and test both commitment formats. The test uses the public genesis account on disposable v1.6.7 and v1.7.0 private nodes. CI runs this check and the unit tests on pull requests and before publishing snapshots or stable releases.
 
 ### Orders
 Order is created the same way as transaction
